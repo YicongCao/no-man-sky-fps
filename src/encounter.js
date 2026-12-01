@@ -190,16 +190,21 @@ export function encounter({
       previous.copy(pos);
       pos.addScaledVector(p.vec, dt);
       p.life -= dt;
-      fx.tracer(previous, pos, '#ff8056', 0.055, 0.095);
       const contact =
         dist(pos, camera.position) < 0.47 &&
         pos.y > camera.position.y - 1.65 &&
         pos.y < camera.position.y + 0.32;
+      if (!contact) fx.tracer(previous, pos, '#ff8056', 0.055, 0.095);
       if (contact || occludedPoint(pos) || p.life <= 0) {
         scene.remove(p.mesh);
         projectiles.splice(i, 1);
-        fx.burst(pos, 5, true);
-        if (contact && damage()) return;
+        // The suit HUD and audio handle player hits. World-space debris at that
+        // position would intersect the first-person camera's near plane.
+        if (contact) {
+          if (damage()) return;
+        } else {
+          fx.burst(pos, 5, true);
+        }
       }
     }
     const near = dist(camera.position, terminals.relays[state.stage].root.position) <= 3;

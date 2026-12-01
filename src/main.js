@@ -236,6 +236,7 @@ function launch() {
   function finish(result) {
     if (phase !== 'play') return;
     phase = result;
+    if (result === 'lost') fx.reset();
     release();
     paintHUD();
   }
