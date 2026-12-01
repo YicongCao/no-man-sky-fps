@@ -62,7 +62,10 @@ export function touchControls(canvas, api) {
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
       if (k === 'reload') api.reload();
-      else input[k] = true;
+      else {
+        input[k] = true;
+        if (k === 'fire') api.pressFire();
+      }
     });
     button.addEventListener('lostpointercapture', () => {
       if (k !== 'reload') input[k] = false;

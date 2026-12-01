@@ -120,6 +120,7 @@ function launch() {
     lift = 0,
     velocityY = 0,
     trigger = false,
+    shotPressed = false,
     aiming = false,
     walking = 0,
     sprint = false,
@@ -158,9 +159,12 @@ function launch() {
     look,
     playing: () => phase === 'play',
     reload: () => mission.reload(),
+    pressFire: () => {
+      shotPressed = true;
+    },
   });
   function resetView() {
-    weapon.reset?.();
+    weapon.reset();
     yaw = 0;
     pitch = 0.044;
     jumping = lift = velocityY = walking = stepClock = kick = ads = gateNotice = 0;
@@ -174,7 +178,7 @@ function launch() {
   }
   function resetInputs() {
     keys.clear();
-    trigger = aiming = sprint = false;
+    shotPressed = trigger = aiming = sprint = false;
     walking = 0;
     state.stabilize = 0;
     touch.show(false);
@@ -250,7 +254,7 @@ function launch() {
       return;
     }
     if (e.pointerType !== 'mouse' || phase !== 'play' || document.pointerLockElement !== canvas) return;
-    if (e.button === 0) trigger = true;
+    if (e.button === 0) shotPressed = trigger = true;
     if (e.button === 2) aiming = true;
   });
   window.addEventListener('pointerup', (e) => {
@@ -431,9 +435,10 @@ function launch() {
       for (let i = 0; i < steps && phase === 'play'; i++) {
         move(dt / steps);
         mission.tick(dt / steps, {
-          firing: trigger || touch.input.fire,
+          firing: shotPressed || trigger || touch.input.fire,
           channel: keys.has('KeyE') || touch.input.channel,
         });
+        shotPressed = false;
       }
     } else if (phase === 'ready') mission.preview(sceneryTime);
     const animated = phase === 'play' || phase === 'ready',
