@@ -1,0 +1,58 @@
+.touch-pad {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.touch-pad[hidden] {
+  display: none;
+}
+.touch-stick,
+.touch-buttons button {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background: #14252e88;
+  border: 1px solid #c7eee269;
+  color: #fff;
+}
+.touch-stick {
+  position: absolute;
+  border-radius: 100%;
+  width: 72px;
+  height: 72px;
+  left: 27px;
+  bottom: 109px;
+  display: grid;
+  place-items: center;
+}
+.touch-stick i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #b4d9d966;
+}
+.touch-buttons {
+  position: absolute;
+  right: 24px;
+  bottom: 103px;
+  display: flex;
+  align-items: end;
+  gap: 7px;
+}
+.touch-buttons button {
+  border-radius: 100%;
+  font: 700 13px/1 monospace;
+  width: 39px;
+  height: 39px;
+}
+.touch-buttons [data-key='fire'] {
+  width: 53px;
+  height: 53px;
+  border-color: #ffa762aa;
+  color: #ffd0a3;
+}
+.touch-buttons button:active {
+  background: #5f473b;
+}
