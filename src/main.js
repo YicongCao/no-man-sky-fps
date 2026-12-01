@@ -5,10 +5,11 @@ import { bioluminescence } from './atmosphere.js';
 import { createWorld, groundHeight } from './world.js';
 import { createHUD } from './hud.js';
 import { createWeapon } from './weapon.js';
+import { weaponBloom } from './weapon-bloom.js';
 import { createGuardians, createRelays, dressHorizon } from './entities.js';
 import { particles, spores } from './particles.js';
 import { soundscape } from './sound.js';
-import { encounter, reloadTime } from './encounter.js';
+import { encounter, magazine, reloadTime } from './encounter.js';
 import { touchControls } from './touch.js';
 
 const canvas = document.getElementById('world'),
@@ -105,6 +106,7 @@ function launch() {
   );
   renderer.shadowMap.needsUpdate = true;
   const weapon = createWeapon();
+  const bloom = weaponBloom(renderer, weapon);
   weapon.scene.environment = scene.environment;
   weapon.scene.environmentIntensity = 0.25;
   const fx = particles(scene),
@@ -161,6 +163,9 @@ function launch() {
     reload: () => mission.reload(),
     pressFire: () => {
       shotPressed = true;
+    },
+    setAim: (active) => {
+      aiming = active;
     },
   });
   function resetView() {
@@ -250,15 +255,16 @@ function launch() {
     start(e);
   }
   canvas.addEventListener('pointerdown', (e) => {
-    if (phase === 'ready' || phase === 'paused') {
-      start(e);
-      return;
-    }
-    if (e.pointerType !== 'mouse' || phase !== 'play' || document.pointerLockElement !== canvas) return;
+    if (phase === 'ready' || phase === 'paused') start(e);
+  });
+  // Mouse button events report each transition even when the other button is
+  // held. Pointerdown/up alone report only the first press and last release.
+  canvas.addEventListener('mousedown', (e) => {
+    if (phase !== 'play' || document.pointerLockElement !== canvas) return;
     if (e.button === 0) shotPressed = trigger = true;
     if (e.button === 2) aiming = true;
   });
-  window.addEventListener('pointerup', (e) => {
+  window.addEventListener('mouseup', (e) => {
     if (e.button === 0) trigger = false;
     if (e.button === 2) aiming = false;
   });
@@ -376,8 +382,6 @@ function launch() {
       phase,
       hp: Math.ceil(state.hp),
       shield: Math.ceil(state.shield),
-      ammo: state.ammo,
-      reserve: '∞',
       reload: state.reloadLeft ? 1 - state.reloadLeft / reloadTime : 0,
       heat: state.heat,
       overheated: state.overheated,
@@ -399,7 +403,6 @@ function launch() {
       },
       dots,
       kills: state.kills,
-      ads: ads > 0.7,
       near: distance <= 3,
       spread: state.recoil * 6 + walking * 2,
       enemiesLeft: mission.active().length,
@@ -410,6 +413,7 @@ function launch() {
       h = innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.55));
     renderer.setSize(w, h, false);
+    bloom.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
@@ -463,7 +467,9 @@ function launch() {
       ads,
       reload: state.reloadLeft ? 1 - state.reloadLeft / reloadTime : 0,
       ammo: state.ammo,
+      capacity: magazine,
     });
+    hud.setSightActive(weapon.sightActive);
     if (now - lastHUD > 33) {
       paintHUD();
       lastHUD = now;
@@ -472,6 +478,7 @@ function launch() {
     renderer.render(scene, camera);
     renderer.clearDepth();
     renderer.render(weapon.scene, weapon.camera);
+    bloom.render();
     if (!boot.hidden) boot.hidden = true;
   }
   requestAnimationFrame(frame);

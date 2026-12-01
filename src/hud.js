@@ -37,15 +37,6 @@ const icons = {
   deploy: svg(
     '<path d="M3 12h15m-6-6 6 6-6 6M7 7 2 12l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/>',
   ),
-  carbine: svg(
-    `
-    <path d="M2 12h10V9h9l5-3h13l2-4h11l3 4h8l2 3h15l6 2v11h-6l-4-5H62l-3 4h-6l-4-4h-4l-1 9h-8l-3-9H22l-5-2h-5v-1H2Z" fill="currentColor"/>
-    <path d="M43 4h7l1.3 2H42Zm-19 6h13v2H22Zm17 0h17l-3 3H39Zm23 2h11l3 2H63Z" fill="#101d24"/>
-    <path d="m35.8 18 6.2.1-.5 1.9-5 .1Zm1.3 4h4l-.2 1.4h-3.3Z" fill="#101d24"/>
-    <path d="M25 7.5h11m21-.2h5m-7.7 12.4h3.1" fill="none" stroke="currentColor" stroke-width=".65"/>
-  `,
-    '0 0 88 28',
-  ),
 };
 
 const compassLabels = {
@@ -134,19 +125,16 @@ const markup = `
       <div class="vf-vital vf-vital-shield" role="meter" aria-label="Shield" aria-valuemin="0" aria-valuemax="50" aria-valuenow="50">
         ${icons.shield}<b>50</b><span class="vf-vital-track"><i></i></span>
       </div>
+      <section class="vf-weapon-status" aria-label="Weapon status">
+        <div class="vf-heat" role="meter" aria-label="Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span>Heat</span><i></i>
+        </div>
+        <div class="vf-reload" role="progressbar" aria-label="Reloading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <span>Reloading</span><i></i>
+        </div>
+      </section>
     </div>
   </div>
-
-  <section class="vf-plate vf-weapon" aria-label="Weapon status">
-    <div class="vf-weapon-head"><span>Carbine</span>${icons.carbine}</div>
-    <div class="vf-ammunition" role="group" aria-label="Ammunition"><b>12</b><span class="vf-ammo-divider">/</span><span class="vf-reserve">∞</span></div>
-    <div class="vf-heat" role="meter" aria-label="Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <span>Heat</span><i></i>
-    </div>
-    <div class="vf-reload" role="progressbar" aria-label="Reloading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
-      <span>Reloading</span><i></i>
-    </div>
-  </section>
 
   <div class="vf-command">
     <div class="vf-result" hidden>
@@ -215,9 +203,6 @@ export function createHUD({ onStart, onPause, onRestart, onMute }) {
   const shield = find('vital-shield');
   const healthNumber = health.querySelector('b');
   const shieldNumber = shield.querySelector('b');
-  const ammo = find('ammunition').querySelector('b');
-  const reserve = find('reserve');
-  const weapon = find('weapon');
   const heat = find('heat');
   const heatLabel = heat.querySelector('span');
   const reload = find('reload');
@@ -338,16 +323,12 @@ export function createHUD({ onStart, onPause, onRestart, onMute }) {
     setMeter(health, s.hp, 100);
     setMeter(shield, s.shield, 50);
     health.classList.toggle('vf-critical', s.hp <= 25);
-    setText(ammo, pad(s.ammo));
-    setText(reserve, s.reserve);
-    weapon.classList.toggle('vf-critical', s.ammo <= 2);
     heat.classList.toggle('vf-overheated', s.overheated === true);
     setText(heatLabel, s.overheated ? 'Overheated' : 'Heat');
     setMeter(heat, s.heat ?? 0, 100);
     reload.hidden = s.reload <= 0;
     if (!reload.hidden) setMeter(reload, s.reload * 100, 100);
 
-    root.classList.toggle('vf-ads', s.ads === true);
     reticle.style.setProperty('--vf-spread', `${clamp(s.spread, 0, 28)}px`);
     marker.hidden = !s.marker?.visible || s.stage >= 3;
     if (!marker.hidden) {
@@ -378,6 +359,9 @@ export function createHUD({ onStart, onPause, onRestart, onMute }) {
 
   return {
     update,
+    setSightActive(active) {
+      root.classList.toggle('vf-ads', Boolean(active));
+    },
     hit(kill) {
       hit.dataset.hit = kill ? 'kill' : 'impact';
       animateFlash(hit, kill ? 360 : 190);

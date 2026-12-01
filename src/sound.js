@@ -65,7 +65,8 @@ export function soundscape() {
     },
     shot() {
       tone(138 + Math.random() * 18, 34, 0.16, 0.68, 'triangle');
-      tone(510, 160, 0.068, 0.16, 'sawtooth');
+      tone(295, 1080, 0.027, 0.14, 'triangle');
+      tone(1080, 160, 0.093, 0.15, 'sawtooth', 0.022);
       snap(2300, 0.14, 0.78);
       snap(3900, 0.034, 0.44, 0.052);
       tone(510, 205, 0.09, 0.035, 'triangle', 0.095);

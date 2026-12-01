@@ -24,6 +24,7 @@ export function encounter({
   finish,
 }) {
   const projectiles = [];
+  const muzzle = new THREE.Vector3();
   const state = {};
   const active = () => guards.units.filter((g) => g.stage === state.stage && g.hp > 0);
   function reset() {
@@ -92,8 +93,15 @@ export function encounter({
       }
     }
     const target = origin.clone().addScaledVector(dir, stop);
-    const muzzle = new THREE.Vector3(0.35, -0.29, -1.1).applyQuaternion(camera.quaternion).add(origin);
-    fx.tracer(muzzle, target);
+    // The carbine has a separate projection from the world. Lift its emitter's
+    // screen position onto the world camera ray before drawing the discharge.
+    weapon.muzzleNDC(muzzle);
+    const depth = Math.min(1.1, stop * 0.65);
+    const halfHeight = depth * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+    muzzle
+      .set(muzzle.x * halfHeight * camera.aspect, muzzle.y * halfHeight, -depth)
+      .applyMatrix4(camera.matrixWorld);
+    fx.pulse(muzzle, target, camera);
     weapon.fire();
     audio.shot();
     if (hit) {

@@ -420,59 +420,11 @@
   transform-origin: left center;
 }
 
-.vf-weapon {
-  position: absolute;
-  right: var(--vf-right);
-  bottom: var(--vf-bottom);
-  width: clamp(159px, 15vw, 205px);
-  padding: 10px 12px 11px;
-}
-
-.vf-weapon-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid #9cc7d443;
-  color: var(--vf-cyan);
-  font: 650 9px/1 var(--vf-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.vf-weapon-head svg {
-  width: 74px;
-  height: 22px;
-}
-
-.vf-ammunition {
-  display: flex;
-  align-items: baseline;
-  justify-content: end;
-  gap: 7px;
-  min-height: 47px;
-  font-family: var(--vf-mono);
-}
-
-.vf-ammunition b {
-  font-size: clamp(31px, 3.6vw, 48px);
-  line-height: 1;
-  letter-spacing: -0.065em;
-}
-.vf-weapon.vf-critical .vf-ammunition b {
-  color: var(--vf-signal);
-}
-.vf-ammo-divider {
-  color: #b6cbd0a6;
-  font-size: 14px;
-}
-.vf-reserve {
-  min-width: 1ch;
-  color: var(--vf-cyan);
-  font:
-    600 20px/0.8 system-ui,
-    sans-serif;
+.vf-weapon-status {
+  display: grid;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--vf-rule);
 }
 
 .vf-heat,
@@ -498,9 +450,6 @@
 .vf-heat.vf-overheated span,
 .vf-reload {
   color: var(--vf-signal);
-}
-.vf-reload {
-  margin-top: 6px;
 }
 
 .vf-reticle {
@@ -548,11 +497,8 @@
   height: 2px;
   border-radius: 50%;
 }
-.vf-ads .vf-reticle {
-  --vf-gap: max(4px, calc(3px + var(--vf-spread, 0px)));
-}
-.vf-ads .vf-reticle i {
-  opacity: 0.65;
+.vf-ads .vf-reticle > :is(i, b) {
+  display: none;
 }
 
 .vf-hit {
@@ -839,7 +785,7 @@
     width: 80px;
   }
   .vf-vitals {
-    width: 103px;
+    width: 110px;
     padding: 7px;
     gap: 6px;
   }
@@ -854,30 +800,9 @@
   .vf-vital b {
     font-size: 12px;
   }
-  .vf-weapon {
-    width: 128px;
-    padding: 6px 8px 7px;
-  }
-  .vf-weapon-head {
-    gap: 5px;
-    padding-bottom: 3px;
-    font-size: 8px;
-    letter-spacing: 0.08em;
-  }
-  .vf-weapon-head svg {
-    width: 51px;
-    height: 17px;
-  }
-  .vf-ammunition {
-    min-height: 33px;
-  }
-  .vf-reserve {
-    font-size: 17px;
-  }
   .vf-heat,
   .vf-reload {
     gap: 5px;
-    font-size: 8px;
   }
   .vf-notice {
     bottom: calc(var(--vf-bottom) + 97px);
@@ -912,13 +837,7 @@
     gap: 5px;
   }
   .vf-vitals {
-    width: 92px;
-  }
-  .vf-weapon {
-    width: 115px;
-  }
-  .vf-weapon-head svg {
-    width: 44px;
+    width: 104px;
   }
 }
 

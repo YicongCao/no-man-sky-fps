@@ -3,8 +3,16 @@
 export function touchControls(canvas, api) {
   const panel = document.createElement('div');
   panel.className = 'touch-pad';
-  panel.innerHTML =
-    '<div class="touch-stick" aria-label="Move"><i></i></div><div class="touch-buttons"><button data-key="reload" aria-label="Reload">R</button><button data-key="channel" aria-label="Stabilize">E</button><button data-key="fire" aria-label="Fire">FIRE</button></div>';
+  panel.innerHTML = `
+    <div class="touch-stick" aria-label="Move"><i></i></div>
+    <div class="touch-buttons">
+      <button data-key="aim" aria-label="Aim down sights" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg>
+      </button>
+      <button data-key="reload" aria-label="Reload">R</button>
+      <button data-key="channel" aria-label="Stabilize">E</button>
+      <button data-key="fire" aria-label="Fire">FIRE</button>
+    </div>`;
   document.body.append(panel);
   const stick = panel.querySelector('.touch-stick'),
     knob = stick.firstElementChild;
@@ -15,6 +23,12 @@ export function touchControls(canvas, api) {
     cx = 0,
     cy = 0;
   const input = { x: 0, y: 0, fire: false, channel: false };
+  const aimButton = panel.querySelector('[data-key="aim"]');
+  aimButton.addEventListener('click', () => {
+    const aiming = aimButton.getAttribute('aria-pressed') !== 'true';
+    aimButton.setAttribute('aria-pressed', String(aiming));
+    api.setAim(aiming);
+  });
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || !api.playing() || look !== null) return;
     look = e.pointerId;
@@ -56,7 +70,7 @@ export function touchControls(canvas, api) {
     input.x = input.y = 0;
     knob.style.transform = '';
   });
-  for (const button of panel.querySelectorAll('button')) {
+  for (const button of panel.querySelectorAll('button:not([data-key="aim"])')) {
     const k = button.dataset.key;
     button.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -77,6 +91,7 @@ export function touchControls(canvas, api) {
       look = move = null;
       input.x = input.y = 0;
       input.fire = input.channel = false;
+      aimButton.setAttribute('aria-pressed', 'false');
       knob.style.transform = '';
     }
   }

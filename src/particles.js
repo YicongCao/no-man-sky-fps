@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { heartPulses } from './heart-pulse.js';
 const v = new THREE.Vector3(),
   q = new THREE.Quaternion(),
   size = new THREE.Vector3(),
   matrix = new THREE.Matrix4();
 const up = new THREE.Vector3(0, 1, 0);
 export function particles(scene) {
+  const discharge = heartPulses(scene);
   const particles = [],
     beams = [];
   const lamp = new THREE.PointLight('#83ffeb', 0, 8, 2),
@@ -87,15 +89,17 @@ export function particles(scene) {
       });
     }
   }
-  function tracer(a, b, col = '#92ffe5', width = 0.026, life = 0.057) {
-    if (col === '#92ffe5') {
-      lamp.position.copy(a);
-      lamp.intensity = 10;
-    }
+  function pulse(a, b, camera) {
+    lamp.position.copy(a);
+    lamp.intensity = 10;
+    discharge.emit(a, b, camera);
+  }
+  function tracer(a, b, col, width, life) {
     if (beams.length < 28)
       beams.push({ a: a.clone(), b: b.clone(), w: width, c: new THREE.Color(col), life, max: life });
   }
   function update(dt) {
+    discharge.update(dt);
     lamp.intensity *= Math.exp(-31 * dt);
     impactLamp.intensity *= Math.exp(-22 * dt);
     for (let i = motes.length - 1; i >= 0; i--) {
@@ -145,9 +149,11 @@ export function particles(scene) {
   }
   return {
     burst,
+    pulse,
     tracer,
     update,
     reset() {
+      discharge.reset();
       particles.length = beams.length = motes.length = 0;
       glints.forEach((s) => {
         s.visible = false;

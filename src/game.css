@@ -56,3 +56,36 @@
 .touch-buttons button:active {
   background: #5f473b;
 }
+.touch-buttons [data-key='aim'] svg {
+  width: 21px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.touch-buttons [aria-pressed='true'] {
+  color: #ff9c93;
+  border-color: currentColor;
+  background: #48272bdb;
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .touch-buttons {
+    bottom: max(30%, env(safe-area-inset-bottom));
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .touch-buttons {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(2, 40px);
+    grid-template-rows: repeat(2, 37px);
+    gap: 4px;
+  }
+  .touch-buttons button,
+  .touch-buttons [data-key='fire'] {
+    width: 40px;
+    height: 37px;
+  }
+}

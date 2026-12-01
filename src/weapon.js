@@ -4,7 +4,11 @@ const TAU = Math.PI * 2;
 const { clamp, lerp } = THREE.MathUtils;
 const metal = (color, metalness, roughness) =>
   new THREE.MeshStandardMaterial({ color, metalness, roughness, flatShading: true });
-const luminous = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
+function luminous(color, options = {}) {
+  const material = new THREE.MeshBasicMaterial({ color, toneMapped: false, ...options });
+  material.userData.weaponBloom = true;
+  return material;
+}
 
 // Cross sections are ordered from the emitter to the stock. The eight corners
 // give each ceramic casting broad flats and narrow highlights along the shoulders.
@@ -178,7 +182,10 @@ export function createWeapon() {
   drum(body, graphite, 0, 0.011, -1.837, 0.122, 0.17);
   drum(body, steel, 0, 0.011, -1.921, 0.103, 0.025);
   drum(body, inset, 0, 0.011, -1.94, 0.082, 0.018);
-  drum(body, teal, 0, 0.011, -1.953, 0.05, 0.009);
+  const emitter = drum(body, teal, 0, 0.011, -1.953, 0.05, 0.009);
+  // bake() merges the emitter into the body. Keep its forward face as the flash origin.
+  const muzzleFace = emitter.position.clone();
+  muzzleFace.z -= emitter.geometry.parameters.height / 2;
   shell(body, graphite, [
     [-1.57, 0.092, 0.145, 0.2, 0.018],
     [-1.46, 0.106, 0.145, 0.22, 0.023],
@@ -274,15 +281,26 @@ export function createWeapon() {
     box(body, orange, x, 0.248, 0.032, 0.031, 0.024, 0.009);
   }
 
+  const reticle = group(rig);
+  const reticleLight = luminous(0xff433e, { transparent: true, depthWrite: false });
+  part(reticle, new THREE.CircleGeometry(0.0055, 24), reticleLight);
+  for (const start of [-Math.PI / 4, (3 * Math.PI) / 4]) {
+    part(reticle, new THREE.RingGeometry(0.029, 0.035, 24, 1, start, Math.PI / 2), reticleLight);
+  }
+  bake(reticle);
+  const lensPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.13);
+  const sightRay = new THREE.Raycaster();
+  const screenCenter = new THREE.Vector2();
+  const inverseRig = new THREE.Matrix4();
+
   // Face the readout up and back towards the player. The digits use geometry
   // so their edges stay crisp at any pixel ratio and require no font assets.
   const display = group(rig);
-  display.position.set(0, 0.212, 0.785);
-  display.rotation.x = -0.61;
-  box(display, graphite, 0, 0, 0, 0.316, 0.178, 0.09);
-  box(display, steel, 0, 0, 0.048, 0.275, 0.14, 0.014);
-  box(display, inset, 0, 0, 0.061, 0.252, 0.12, 0.017);
-  box(display, teal, 0, -0.044, 0.073, 0.205, 0.005, 0.003);
+  display.position.set(0, 0.23, 0.7);
+  display.rotation.x = -0.49;
+  box(display, graphite, 0, 0, 0, 0.52, 0.222, 0.09);
+  box(display, steel, 0, 0, 0.048, 0.499, 0.202, 0.014);
+  box(display, inset, 0, 0, 0.061, 0.481, 0.184, 0.017);
   const digitBits = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
   const segments = [
     [0, 1, 1],
@@ -307,8 +325,39 @@ export function createWeapon() {
       ),
     );
   }
-  const figures = group(display);
-  const digits = [-0.04, 0.04].map((x) => digit(figures, teal, x, 0.006, 0.074, 0.037));
+  const ammoLight = luminous(0x66f1ff);
+  const glyphs = digitBits.map((bits) => {
+    const glyph = new THREE.Group();
+    digit(glyph, ammoLight, 0, 0, 0, 1).forEach((segment, i) => {
+      if (!(bits & (1 << i))) {
+        glyph.remove(segment);
+        segment.geometry.dispose();
+      }
+    });
+    bake(glyph);
+    return glyph.children[0].geometry;
+  });
+  const currentFigures = group(display),
+    capacityFigures = group(display);
+  currentFigures.position.set(0.013, 0, 0.073);
+  capacityFigures.position.set(0.088, -0.017, 0.073);
+  box(display, pale, 0.054, -0.012, 0.073, 0.009, 0.113, 0.003).rotation.z = -0.34;
+
+  function writeNumber(row, value, material, heightScale, width, rightAligned) {
+    const text = String(value);
+    const advance = 1.41,
+      span = 1.1 + (text.length - 1) * advance;
+    const scale = Math.min(heightScale, width / span);
+    row.scale.set(scale, scale, 1);
+    while (row.children.length < text.length) part(row, glyphs[0], material);
+    row.children.forEach((figure, i) => {
+      figure.visible = i < text.length;
+      if (figure.visible) {
+        figure.geometry = glyphs[Number(text[i])];
+        figure.position.x = (rightAligned ? -span : 0) + 0.55 + i * advance;
+      }
+    });
+  }
   const marking = group(rig);
   marking.position.set(-0.246, 0.068, 0.41);
   marking.rotation.y = -Math.PI / 2;
@@ -451,14 +500,12 @@ export function createWeapon() {
   sun(0xffe5bc, 2.05, -3, 5, 2);
   sun(0x91bdff, 1.55, 3, 2, -4);
   const flash = group(rig);
-  flash.position.set(0, 0.011, -1.962);
-  const plasma = new THREE.MeshBasicMaterial({
-    color: 0x43cfff,
+  flash.position.copy(muzzleFace);
+  const plasma = luminous(0x43cfff, {
     transparent: true,
     opacity: 0.78,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
-    toneMapped: false,
   });
   const core = luminous(0xedffff);
   pad(flash, core, 0, 0, -0.116, 0.052, 0.052, 0.18);
@@ -492,7 +539,8 @@ export function createWeapon() {
     walking = 0,
     reloadClock = 0,
     reloadPose = 0,
-    previousAmmo = -1;
+    previousAmmo = -1,
+    previousCapacity = -1;
   function fire() {
     velocity = Math.min(velocity + 11.2, 16);
     flare = 0.073;
@@ -501,7 +549,7 @@ export function createWeapon() {
     flash.scale.setScalar(1);
     pulse.intensity = 2.2;
   }
-  const initialAmmo = 12;
+  const defaultCapacity = 12;
   function update(dt = 0, state = {}) {
     const elapsed = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     const {
@@ -511,7 +559,8 @@ export function createWeapon() {
       sprint = false,
       ads = false,
       reload = false,
-      ammo = initialAmmo,
+      capacity = defaultCapacity,
+      ammo = capacity,
     } = state;
     if (Number.isFinite(aspect) && aspect > 0 && aspect !== camera.aspect) {
       camera.aspect = aspect;
@@ -545,14 +594,17 @@ export function createWeapon() {
     plasma.opacity = (0.77 * flare) / 0.073;
     pulse.intensity = (2.2 * flare) / 0.073;
     const sway = (1 - aiming) * (1 - reloadPose);
-    const hipX = (1.33 * camera.aspect) / (16 / 9);
+    // Reserve a fixed model-space margin for the panel and its motion on narrow screens.
+    const hipX = Math.max(0, 0.84 * camera.aspect - 0.38);
     const breath = Math.sin(t * 1.62) * 0.008;
     rig.position.set(
-      lerp(hipX, 0, aiming) + sway * (0.024 * Math.sin(stride) * walking + 0.006 * Math.sin(t * 0.84)),
+      lerp(hipX, 0, aiming) +
+        sway * (0.024 * Math.sin(stride) * walking + 0.006 * Math.sin(t * 0.84)) -
+        0.1 * reloadPose,
       lerp(-0.852, -0.413, aiming) +
         (breath + 0.019 * walking * Math.cos(stride * 2)) * sway -
-        0.082 * running -
-        0.08 * reloadPose,
+        0.037 * running +
+        0.1 * reloadPose,
       lerp(-3.02, -2.62, aiming) + kick * 0.31,
     );
     rig.rotation.set(
@@ -567,26 +619,56 @@ export function createWeapon() {
     cell.rotation.z = -0.18 * reloadPose;
     support.position.set(0.068 * reloadPose, -0.22 * reloadPose, 0.53 * reloadPose);
     shuttle.position.z = kick * 0.7;
-    const count = clamp(Math.floor(Number.isFinite(ammo) ? ammo : 0), 0, 99);
-    if (count !== previousAmmo) {
-      const values = [Math.floor(count / 10), count % 10];
-      digits.forEach((figure, index) =>
-        figure.forEach((segment, i) => {
-          segment.visible = Boolean(digitBits[values[index]] & (1 << i));
-        }),
-      );
+    reticle.visible = aiming > 0.6;
+    if (reticle.visible) {
+      // Intersect the center ray with the moving lens in rig space. Recoil moves
+      // the housing around this point, while solid rim geometry still occludes it.
+      camera.updateWorldMatrix(true, false);
+      rig.updateWorldMatrix(true, false);
+      sightRay.setFromCamera(screenCenter, camera);
+      sightRay.ray.applyMatrix4(inverseRig.copy(rig.matrixWorld).invert());
+      const hit = sightRay.ray.intersectPlane(lensPlane, reticle.position);
+      const clearance = hit ? Math.min(0.15 - Math.abs(hit.x), 0.11 - Math.abs(hit.y - 0.413)) : 0;
+      reticleLight.opacity =
+        THREE.MathUtils.smoothstep(clearance, 0.035, 0.075) *
+        THREE.MathUtils.smoothstep(aiming, 0.6, 0.98);
+      reticle.visible = reticleLight.opacity > 0;
+    }
+    const total = clamp(
+      Math.floor(Number.isFinite(capacity) ? capacity : defaultCapacity),
+      0,
+      Number.MAX_SAFE_INTEGER,
+    );
+    const count = clamp(Math.floor(Number.isFinite(ammo) ? ammo : 0), 0, Number.MAX_SAFE_INTEGER);
+    if (count !== previousAmmo || total !== previousCapacity) {
+      writeNumber(currentFigures, count, ammoLight, 0.076, 0.233, true);
+      writeNumber(capacityFigures, total, pale, 0.053, 0.14, false);
+      ammoLight.color.setHex(count <= total * 0.25 ? 0xffba77 : 0x66f1ff);
       previousAmmo = count;
+      previousCapacity = total;
     }
   }
   function reset() {
     kick = velocity = flare = stride = clock = 0;
     aiming = running = walking = reloadClock = reloadPose = 0;
     flash.rotation.z = 0;
-    previousAmmo = -1;
-    // Apply the idle transforms, clear the light and refresh both digits now,
-    // even if the game stays paused on its restart screen. Keep the viewport.
+    previousAmmo = previousCapacity = -1;
     update(0);
   }
+  function muzzleNDC(target) {
+    camera.updateWorldMatrix(true, false);
+    return flash.getWorldPosition(target).project(camera);
+  }
   reset();
-  return { scene, camera, update, fire, reset };
+  return {
+    scene,
+    camera,
+    update,
+    fire,
+    reset,
+    muzzleNDC,
+    get sightActive() {
+      return reticle.visible;
+    },
+  };
 }
